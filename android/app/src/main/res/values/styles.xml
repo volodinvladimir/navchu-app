@@ -14,6 +14,7 @@
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
         <!-- Смуги системи — у колір темного кабінету (типова тема кабінету темна); світлі значки. -->
+        <item name="android:windowBackground">@color/shell_bg</item>
         <item name="android:statusBarColor">#16130f</item>
         <item name="android:navigationBarColor">#16130f</item>
         <item name="android:windowLightStatusBar">false</item>
