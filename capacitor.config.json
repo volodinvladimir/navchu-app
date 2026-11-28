@@ -1,0 +1,15 @@
+{
+  "appId": "online.navchu.app",
+  "appName": "Navchu",
+  "webDir": "www",
+  "backgroundColor": "#f4efe6",
+  "appendUserAgent": "NavchuApp/1",
+  "server": {
+    "url": "https://my.navchu.online",
+    "errorPath": "offline.html",
+    "androidScheme": "https",
+    "allowNavigation": ["secure.wayforpay.com"]
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

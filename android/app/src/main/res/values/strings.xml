@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Navchu</string>
+    <string name="title_activity_main">Navchu</string>
+    <string name="package_name">online.navchu.app</string>
+    <string name="custom_url_scheme">online.navchu.app</string>
+</resources>

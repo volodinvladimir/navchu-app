@@ -1,0 +1,19 @@
+{
+  "name": "navchu-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Оболонка застосунку Navchu.Online для iOS та Android: показує живий my.navchu.online",
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
