@@ -13,9 +13,22 @@ note(`Пристрій: ${device.model()} · Android ${(await device.shell('getp
 await device.shell(`am start -n ${PKG}/.MainActivity`);
 let page = null;
 // Сторінку беремо наново після кожного переходу: перехід через Playwright у вбудованому браузері закриває стару сторінку.
-const attach = async () => { const view = await device.webView({ pkg: PKG }, { timeout: 120000 }); page = await view.page(); return page; };
+const attach = async () => { const view = await device.webView({ pkg: PKG }, { timeout: 60000 }); page = await view.page(); return page; };
 await attach();
-const go = async (url) => { await page.evaluate((u) => { location.href = u; }, url).catch(() => {}); await new Promise((r) => setTimeout(r, 2500)); if (page.isClosed()) await attach(); await page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {}); };
+// Емулятор у хмарі час від часу вбиває застосунок разом зі службами Google (у журналі — «app died» поруч із падінням
+// com.google.android.gms): тоді запускаємо його знову й повторюємо перехід, до трьох спроб.
+const alive = async () => { try { await page.evaluate(() => 1); return true; } catch (e) { return false; } };
+const go = async (url) => {
+  for (let i = 0; i < 3; i++) {
+    if (!(await alive())) { note('… застосунок закрився — запускаю знову'); await device.shell(`am start -n ${PKG}/.MainActivity`); await attach(); await page.waitForLoadState('domcontentloaded', { timeout: 60000 }).catch(() => {}); }
+    await page.evaluate((u) => { location.href = u; }, url).catch(() => {});
+    await new Promise((r) => setTimeout(r, 3000));
+    if (page.isClosed()) { try { await attach(); } catch (e) { continue; } }
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
+    if (await alive() && page.url().startsWith(url.split('?')[0])) return;
+  }
+  throw new Error('не вдалося відкрити ' + url);
+};
 const shot = async (name) => { await new Promise((r) => setTimeout(r, 1500)); writeFileSync(`${OUT}${name}.png`, await device.screenshot()); note(`✓ знімок ${name}: ${page.isClosed() ? '(сторінку закрито)' : page.url()}`); };
 let bad = 0;
 const step = async (name, fn) => { try { await fn(); } catch (e) { bad++; note(`✗ ${name}: ${String(e.message || e).split('\n')[0]}`); try { writeFileSync(`${OUT}${name}-збій.png`, await device.screenshot()); writeFileSync(`${OUT}${name}-logcat.txt`, (await device.shell('logcat -d -t 400 *:W')).toString()); } catch (x) { /* без знімка */ } } };
