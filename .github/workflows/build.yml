@@ -1,12 +1,17 @@
 # Застосунок Navchu.Online (оболонка Capacitor навколо my.navchu.online): збірка в хмарі.
 # Android — на кожну зміну оболонки й вручну; iOS — лише вручну (хвилини macOS рахуються вдесятеро).
-# Поки без підпису магазинів: Android — налагоджувальний APK (ставиться на телефон файлом), iOS — перевірка, що проєкт збирається.
+# Android — налагоджувальний APK (ставиться на телефон файлом); iOS — перевірка збірки або (testflight) підписана збірка в TestFlight
+# через ключ App Store Connect API (секрети ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8; підпис автоматичний, команда XV77FUB3QR).
 name: build
 on:
   workflow_dispatch:
     inputs:
       ios:
         description: "Зібрати й iOS (перевірка збірки для симулятора)"
+        type: boolean
+        default: false
+      testflight:
+        description: "Зібрати iOS з підписом і відправити в TestFlight"
         type: boolean
         default: false
       smoke:
@@ -88,3 +93,52 @@ jobs:
       - name: Збірка для симулятора (без підпису)
         working-directory: ios/App
         run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+  # Підписана збірка iOS → App Store Connect (TestFlight). Сертифікат і профіль Xcode створює сам через ключ API.
+  ios-testflight:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Ключ App Store Connect API
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "Немає секрету ASC_KEY_P8"; exit 1; }
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+      - name: Архів (номер збірки = номер запуску)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM=XV77FUB3QR CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            archive | tail -40
+      - name: Відправка в App Store Connect
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>XV77FUB3QR</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" | tail -40
+      - name: Прибрати ключ
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"
