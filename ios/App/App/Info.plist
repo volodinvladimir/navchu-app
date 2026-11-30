@@ -6,6 +6,12 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Щоб сфотографувати роботу й надіслати її викладачу в бесіді.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Щоб додати фото роботи в бесіду з викладачем.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Щоб зберегти картку здобутків у фото.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
