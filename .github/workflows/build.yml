@@ -22,6 +22,11 @@ on:
         description: "Запустити Android-збірку на емуляторі й зняти екрани"
         type: boolean
         default: false
+      asc:
+        description: "Рецензія Apple без збірки: status — стан, cancel — зняти подання з рецензії"
+        type: choice
+        options: ["", status, cancel]
+        default: ""
   push:
     branches: [main]
 permissions:
@@ -31,6 +36,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   android:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.asc == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -187,3 +193,17 @@ jobs:
       - name: Прибрати ключ
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
+  asc:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.asc != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Рецензія Apple — ${{ inputs.asc }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography
+          python3 scripts/asc_review.py "${{ inputs.asc }}"
