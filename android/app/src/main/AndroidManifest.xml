@@ -20,6 +20,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Push (docs/push.md; юрист 01.12.2026, розд. 3.3): FCM не реєструє пристрій сам при запуску — токен лише після
+             згоди людини в кабінеті («Нагадувати про заняття?»); аналітики Firebase немає. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -32,4 +37,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: дозвіл на сповіщення (питає кабінет у момент цінності, не на старті) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

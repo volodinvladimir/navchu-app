@@ -4,16 +4,22 @@
   "version": "1.0.0",
   "description": "Оболонка застосунку Navchu.Online для iOS та Android: показує живий my.navchu.online",
   "scripts": {
-    "sync": "cap sync"
+    "sync": "cap sync",
+    "postinstall": "patch-package"
   },
   "dependencies": {
+    "@capacitor-firebase/messaging": "~8.6.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/assets": "^4.0.0",
+    "@capacitor/browser": "~8.0.5",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/ios": "^8.6.3"
+    "@capacitor/filesystem": "~8.1.5",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "~8.0.3"
   },
   "devDependencies": {
+    "patch-package": "^8.0.0",
     "playwright-core": "^1.65.1"
   }
 }

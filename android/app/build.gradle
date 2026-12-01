@@ -7,8 +7,9 @@ android {
         applicationId "online.navchu.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Номер збірки для Google Play — з CI (номер запуску), локально 1
-        versionCode = Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        // Номер збірки для Google Play — з CI (номер запуску), але не менше 20: у Play уже був 1.0 (19), а новий AAB тієї самої
+        // версії 1.0 (з push, 01.12.2026) має мати більший номер. Версія лишається 1.0 — жодного релізу ще не було.
+        versionCode = Math.max(20, Integer.parseInt(System.getenv("VERSION_CODE") ?: "1"))
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -58,11 +59,12 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
+// Конфіг Firebase (push): у CI його підкладає workflow із секрету GOOGLE_SERVICES_JSON. Немає — збираємо як раніше, без push.
 try {
     def servicesJSON = file('google-services.json')
     if (servicesJSON.text) {
         apply plugin: 'com.google.gms.google-services'
     }
 } catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    logger.warn("УВАГА: немає android/app/google-services.json — збірка БЕЗ push-сповіщень (плагін google-services не застосовано)")
 }

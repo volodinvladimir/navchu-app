@@ -14,6 +14,14 @@
 	<string>Щоб зберегти картку здобутків у фото.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
         <string>Navchu</string>
 	<key>CFBundleExecutable</key>

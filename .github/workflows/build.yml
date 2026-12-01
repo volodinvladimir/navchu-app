@@ -47,6 +47,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npx cap sync android
+      - name: Конфіг Firebase для push (секрет GOOGLE_SERVICES_JSON)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: bash scripts/firebase_config.sh android
       - name: Збірка APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
@@ -100,6 +104,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npx cap sync ios
+      - name: Конфіг Firebase для push (секрет GOOGLE_SERVICE_INFO_PLIST)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: bash scripts/firebase_config.sh ios
       - name: Збірка для симулятора (без підпису)
         working-directory: ios/App
         run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
@@ -114,14 +122,20 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npx cap sync ios
+      - name: Конфіг Firebase для push (секрет GOOGLE_SERVICE_INFO_PLIST)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: bash scripts/firebase_config.sh ios
       - name: Ключ App Store Connect API
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           test -n "$ASC_KEY_P8" || { echo "Немає секрету ASC_KEY_P8"; exit 1; }
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
-      # Архів без підпису: профіль розробки вимагав би зареєстрований пристрій. Підпис для магазину ставить експорт нижче
-      # (сертифікат Apple Distribution і профіль App Store Xcode створює через ключ API).
+      # Архів без сертифіката: профіль розробки вимагав би зареєстрований пристрій. Підпис для магазину ставить експорт нижче
+      # (сертифікат Apple Distribution і профіль App Store Xcode створює через ключ API). Архів підписуємо локально («-»):
+      # так у нього потрапляють права з App/App.entitlements (aps-environment = production для push), які експорт переносить
+      # у підпис для магазину. Без підпису зовсім (як до push) права губляться — сповіщення в застосунок із магазину не приходять.
       - name: Архів (номер збірки = номер запуску)
         working-directory: ios/App
         run: |
@@ -129,8 +143,15 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             DEVELOPMENT_TEAM=XV77FUB3QR CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
             archive | tail -40
+      - name: Права архіву — push (aps-environment)
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          codesign -d --entitlements - --xml "$APP" 2>/dev/null > "$RUNNER_TEMP/ent.plist" || true
+          if grep -q 'aps-environment' "$RUNNER_TEMP/ent.plist"; then echo "aps-environment є: $(plutil -extract aps-environment raw "$RUNNER_TEMP/ent.plist" 2>/dev/null)"
+          else echo "::error title=Push не працюватиме::В архіві немає права aps-environment — збірку не відправляю. Див. kabinet/mobile/README.md § Push."; exit 1; fi
+          test -f "$APP/GoogleService-Info.plist" && echo "GoogleService-Info.plist у збірці є" || echo "::warning title=Push вимкнено::У збірці немає GoogleService-Info.plist — iOS БЕЗ push-сповіщень"
       - name: Відправка в App Store Connect
         run: |
           cat > "$RUNNER_TEMP/export.plist" <<'PLIST'
@@ -168,6 +189,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npx cap sync android
+      - name: Конфіг Firebase для push (секрет GOOGLE_SERVICES_JSON)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: bash scripts/firebase_config.sh android
       - name: Ключ завантаження
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}

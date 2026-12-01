@@ -1,0 +1,28 @@
+diff --git a/node_modules/@capacitor-firebase/messaging/android/src/main/java/io/capawesome/capacitorjs/plugins/firebase/messaging/FirebaseMessaging.java b/node_modules/@capacitor-firebase/messaging/android/src/main/java/io/capawesome/capacitorjs/plugins/firebase/messaging/FirebaseMessaging.java
+index c295bd3..912574f 100644
+--- a/node_modules/@capacitor-firebase/messaging/android/src/main/java/io/capawesome/capacitorjs/plugins/firebase/messaging/FirebaseMessaging.java
++++ b/node_modules/@capacitor-firebase/messaging/android/src/main/java/io/capawesome/capacitorjs/plugins/firebase/messaging/FirebaseMessaging.java
+@@ -42,6 +42,9 @@ public class FirebaseMessaging {
+     }
+ 
+     public void deleteToken() {
++        // Navchu.Online (юрист 01.12.2026): getToken вмикає автоініціалізацію назавжди; після видалення токена — знову вимкнено,
++        // щоб до нової згоди людини Firebase сам не отримав токен на наступному старті.
++        getFirebaseMessagingInstance().setAutoInitEnabled(false);
+         getFirebaseMessagingInstance().deleteToken();
+     }
+ 
+diff --git a/node_modules/@capacitor-firebase/messaging/ios/Plugin/FirebaseMessaging.swift b/node_modules/@capacitor-firebase/messaging/ios/Plugin/FirebaseMessaging.swift
+index d4caf4b..446b2ea 100644
+--- a/node_modules/@capacitor-firebase/messaging/ios/Plugin/FirebaseMessaging.swift
++++ b/node_modules/@capacitor-firebase/messaging/ios/Plugin/FirebaseMessaging.swift
+@@ -73,6 +73,9 @@ import FirebaseCore
+     }
+ 
+     public func deleteToken(completion: @escaping (Error?) -> Void) {
++        // Navchu.Online (юрист 01.12.2026): getToken вмикає автоініціалізацію назавжди; після видалення токена — знову вимкнено,
++        // щоб до нової згоди людини Firebase сам не отримав токен на наступному старті.
++        Messaging.messaging().isAutoInitEnabled = false
+         Messaging.messaging().deleteToken(completion: { error in
+             if let error = error {
+                 completion(error)

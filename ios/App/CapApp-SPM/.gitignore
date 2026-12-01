@@ -7,3 +7,5 @@ DerivedData/
 .swiftpm/config/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
+# посилання на node_modules, яке щоразу створює `npx cap sync` (абсолютний шлях машини) — у git не кладемо
+/symlinks

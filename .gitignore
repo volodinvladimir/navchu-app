@@ -4,3 +4,6 @@ node_modules/
 out/
 *.apk
 smoke/out/
+# конфіги Firebase (push): кладе workflow із секретів GOOGLE_SERVICES_JSON / GOOGLE_SERVICE_INFO_PLIST — у git не тримаємо
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist
