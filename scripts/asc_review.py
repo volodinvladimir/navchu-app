@@ -3,6 +3,7 @@
 
     python3 scripts/asc_review.py status   — показати подання на рецензію і стан версій iOS
     python3 scripts/asc_review.py cancel   — зняти активне подання з рецензії (версія повертається в чернетку)
+    python3 scripts/asc_review.py release  — випустити схвалену версію, що чекає ручного випуску (PENDING_DEVELOPER_RELEASE)
 
 Ключ — із секретів сховища: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (вміст .p8). Нічого секретного не друкує.
 """
@@ -67,10 +68,26 @@ def cancel():
         print(f"✓ Подання {s['id']} ({s['attributes'].get('state')}) знято з рецензії")
 
 
+def release():
+    v = call("GET", f"apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10")
+    ready = [x for x in v.get("data", []) if x["attributes"].get("appStoreState") == "PENDING_DEVELOPER_RELEASE"]
+    if not ready:
+        print("Версії, що чекає ручного випуску, немає — випускати нічого.")
+        return
+    for x in ready:
+        call("POST", "appStoreVersionReleaseRequests",
+             {"data": {"type": "appStoreVersionReleaseRequests",
+                       "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": x["id"]}}}}})
+        print(f"✓ Версію {x['attributes'].get('versionString')} випущено в App Store")
+
+
 if __name__ == "__main__":
     cmd = (sys.argv[1:] or ["status"])[0]
     if cmd == "cancel":
         cancel()
+        time.sleep(5)
+    elif cmd == "release":
+        release()
         time.sleep(5)
     elif cmd != "status":
         sys.exit(f"Невідома дія: {cmd}")
