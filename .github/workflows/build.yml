@@ -23,9 +23,9 @@ on:
         type: boolean
         default: false
       asc:
-        description: "Рецензія Apple без збірки: status — стан, cancel — зняти подання з рецензії, release — випустити схвалену версію"
+        description: "Рецензія Apple без збірки: status — стан, cancel — зняти подання з рецензії, release — випустити схвалену версію, promo — промотекст зі scripts/promo-uk.txt"
         type: choice
-        options: ["", status, cancel, release]
+        options: ["", status, cancel, release, promo]
         default: ""
   push:
     branches: [main]

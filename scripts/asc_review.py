@@ -4,6 +4,7 @@
     python3 scripts/asc_review.py status   — показати подання на рецензію і стан версій iOS
     python3 scripts/asc_review.py cancel   — зняти активне подання з рецензії (версія повертається в чернетку)
     python3 scripts/asc_review.py release  — випустити схвалену версію, що чекає ручного випуску (PENDING_DEVELOPER_RELEASE)
+    python3 scripts/asc_review.py promo    — поставити промотекст (scripts/promo-uk.txt, до 170 знаків) чинній версії; рецензії не потребує
 
 Ключ — із секретів сховища: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (вміст .p8). Нічого секретного не друкує.
 """
@@ -81,6 +82,25 @@ def release():
         print(f"✓ Версію {x['attributes'].get('versionString')} випущено в App Store")
 
 
+def promo():
+    text = open(os.path.join(os.path.dirname(__file__), "promo-uk.txt"), encoding="utf-8").read().strip()
+    if not text or len(text) > 170:
+        sys.exit(f"Промотекст має бути 1–170 знаків, зараз {len(text)}")
+    v = call("GET", f"apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10")
+    live = [x for x in v.get("data", []) if x["attributes"].get("appStoreState") == "READY_FOR_SALE"]
+    if not live:
+        sys.exit("Версії в продажу (READY_FOR_SALE) немає — промотекст ставити нікуди.")
+    for x in live:
+        locs = call("GET", f"appStoreVersions/{x['id']}/appStoreVersionLocalizations?limit=50").get("data", [])
+        for loc in locs:
+            if not loc["attributes"].get("locale", "").startswith("uk"):
+                continue
+            call("PATCH", f"appStoreVersionLocalizations/{loc['id']}",
+                 {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"promotionalText": text}}})
+            got = call("GET", f"appStoreVersionLocalizations/{loc['id']}")["data"]["attributes"].get("promotionalText")
+            print(f"✓ Промотекст версії {x['attributes'].get('versionString')} ({loc['attributes']['locale']}): {len(got or '')} знаків, збігається: {got == text}")
+
+
 if __name__ == "__main__":
     cmd = (sys.argv[1:] or ["status"])[0]
     if cmd == "cancel":
@@ -89,6 +109,8 @@ if __name__ == "__main__":
     elif cmd == "release":
         release()
         time.sleep(5)
+    elif cmd == "promo":
+        promo()
     elif cmd != "status":
         sys.exit(f"Невідома дія: {cmd}")
     show()
